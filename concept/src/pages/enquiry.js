@@ -11,8 +11,8 @@ import Footer from '../components/common/footer';
 const API_BASE = process.env.REACT_APP_PORTAL_API_URL || '';
 // One portal event per form, so staff filter Registrations by Exam.
 const TRACKS = {
-  neet: { code: 'qr-neet-form', title: 'NEET Enquiry Form', label: 'NEET 2026 score (optional)', tag: 'NEET 26', max: 720 },
-  iit: { code: 'qr-iit-form', title: 'IIT-JEE Enquiry Form', label: 'JEE Main 2026 percentile (optional)', tag: 'JEE Main 26 %ile', max: 100 },
+  neet: { code: 'qr-neet-form', title: 'NEET Enquiry Form', label: 'NEET 2026 score', tag: 'NEET 26', max: 720 },
+  iit: { code: 'qr-iit-form', title: 'IIT-JEE Enquiry Form', label: 'JEE Main 2026 percentile', tag: 'JEE Main 26 %ile', max: 100 },
 };
 const CLASSES = ['12th appearing', '12th pass / Fresher', 'Dropper'];
 const pct = (v) => v !== '' && !isNaN(v) && +v >= 0 && +v <= 100;
@@ -71,9 +71,9 @@ export default function Enquiry() {
     }
   }
 
-  const field = (name, label, props = {}) => (
+  const field = (name, label, props = {}, req = false) => (
     <Row>
-      <label htmlFor={name}>{label}</label>
+      <label htmlFor={name}>{label}{req && <Star> *</Star>}</label>
       <input id={name} name={name} value={f[name]} onChange={set} {...props} />
       {errs[name] && <Err>{errs[name]}</Err>}
     </Row>
@@ -92,18 +92,18 @@ export default function Enquiry() {
           ) : (
             <form onSubmit={submit} noValidate>
               <h2>{t.title}</h2>
-              {field('name', 'Student name', { autoComplete: 'name' })}
+              {field('name', 'Student name', { autoComplete: 'name' }, true)}
               <Row>
-                <label htmlFor="cls">Class</label>
+                <label htmlFor="cls">Class<Star> *</Star></label>
                 <select id="cls" name="cls" value={f.cls} onChange={set}>
                   <option value="">Select</option>
                   {CLASSES.map((c) => <option key={c}>{c}</option>)}
                 </select>
                 {errs.cls && <Err>{errs.cls}</Err>}
               </Row>
-              {field('phone', 'Contact number', { type: 'tel', inputMode: 'numeric', autoComplete: 'tel', maxLength: 14 })}
-              {field('tenth', '10th %', { type: 'number', inputMode: 'decimal', step: 'any' })}
-              {field('twelfth', '12th % (optional)', { type: 'number', inputMode: 'decimal', step: 'any' })}
+              {field('phone', 'Contact number', { type: 'tel', inputMode: 'numeric', autoComplete: 'tel', maxLength: 14 }, true)}
+              {field('tenth', '10th %', { type: 'number', inputMode: 'decimal', step: 'any' }, true)}
+              {field('twelfth', '12th %', { type: 'number', inputMode: 'decimal', step: 'any' })}
               {field('neet', t.label, { type: 'number', inputMode: 'decimal', step: 'any' })}
               <input name="website" value={f.website} onChange={set} tabIndex={-1} autoComplete="off"
                 aria-hidden="true" style={{ position: 'absolute', left: '-9999px' }} />
@@ -118,10 +118,14 @@ export default function Enquiry() {
   );
 }
 
-const Wrap = styled.div`display:flex;justify-content:center;padding:110px 16px 48px;`;
-const Card = styled.div`width:100%;max-width:440px;background:#fff;border-radius:12px;padding:24px;box-shadow:0 2px 16px rgba(0,0,0,.1);`;
-const Row = styled.div`margin-bottom:14px;display:flex;flex-direction:column;gap:4px;
-  label{font-size:14px;font-weight:600;}
-  input,select{padding:12px;border:1px solid #ccc;border-radius:8px;font-size:16px;}`;
-const Err = styled.span`color:#c0392b;font-size:13px;`;
-const Btn = styled.button`width:100%;padding:14px;border:0;border-radius:8px;background:#1a56db;color:#fff;font-size:16px;font-weight:600;cursor:pointer;&:disabled{opacity:.6;}`;
+const Star = styled.span`color:#dc2626;`;
+const Wrap = styled.main`min-height:100vh;background:linear-gradient(135deg,#f0fdf4 0%,#fefce8 100%);display:flex;justify-content:center;align-items:flex-start;padding:130px 16px 60px;`;
+const Card = styled.div`width:100%;max-width:480px;background:#fff;border-radius:16px;box-shadow:0 4px 32px rgba(0,91,56,.12);padding:32px 28px;
+  h2{text-align:center;font-size:24px;font-weight:700;color:#064e3b;margin:0 0 24px;line-height:1.25;}
+  @media (max-width:480px){padding:24px 18px;h2{font-size:21px;}}`;
+const Row = styled.div`margin-bottom:16px;display:flex;flex-direction:column;gap:6px;
+  label{font-size:14px;font-weight:600;color:#374151;}
+  input,select{padding:12px;border:1px solid #d1d5db;border-radius:8px;font-size:16px;background:#fff;}
+  input:focus,select:focus{outline:none;border-color:#15803d;box-shadow:0 0 0 3px rgba(21,128,61,.15);}`;
+const Err = styled.span`color:#dc2626;font-size:13px;`;
+const Btn = styled.button`width:100%;margin-top:8px;padding:14px;border:0;border-radius:10px;background:#15803d;color:#fff;font-size:16px;font-weight:600;cursor:pointer;&:hover{background:#166534;}&:disabled{opacity:.6;cursor:default;}`;
