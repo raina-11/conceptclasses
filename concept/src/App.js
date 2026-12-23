@@ -18,6 +18,7 @@ const ResultLookup = lazy(() => import("./pages/scienceChampResult"));
 const AnswerKey2027 = lazy(() => import("./pages/answer-key-2027"));
 const Result2027 = lazy(() => import("./pages/science-champ-result-2027"));
 const ScholarshipRegister = lazy(() => import("./pages/scholarship-register"));
+const Enquiry = lazy(() => import("./pages/enquiry"));
 const AdminApp = lazy(() => import("./admin/AdminApp"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
@@ -46,6 +47,7 @@ export default function App() {
       <Route path="science-champ-answer-key-2027" element={<AnswerKey2027/>} />
       <Route path="science-champ-result-2027" element={<Result2027/>} />
       <Route path="register" element={<ScholarshipRegister />} />
+      <Route path="enquiry/:track" element={<Enquiry />} />
       <Route path="admin/*" element={<AdminApp />} />
       <Route path="*" element={<NotFound />} />
     </Routes>

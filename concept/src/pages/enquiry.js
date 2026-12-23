@@ -1,0 +1,127 @@
+import React, { useState } from 'react';
+import { useParams } from 'react-router-dom';
+import styled from 'styled-components';
+import Navigation from '../components/common/navigation/navigation';
+import Layout from '../components/common/layout/layout';
+import Footer from '../components/common/footer';
+
+// QR-code enquiry form. Writes into the portal's registrations table under a
+// dedicated event (code below) so the front office reads it on the Registrations
+// screen. Same public endpoint as /register; marks go in the row's note.
+const API_BASE = process.env.REACT_APP_PORTAL_API_URL || '';
+// One portal event per form, so staff filter Registrations by Exam.
+const TRACKS = {
+  neet: { code: 'qr-neet-form', title: 'NEET Enquiry Form', label: 'NEET 2026 score (optional)', tag: 'NEET 26', max: 720 },
+  iit: { code: 'qr-iit-form', title: 'IIT-JEE Enquiry Form', label: 'JEE Main 2026 percentile (optional)', tag: 'JEE Main 26 %ile', max: 100 },
+};
+const CLASSES = ['12th appearing', '12th pass / Fresher', 'Dropper'];
+const pct = (v) => v !== '' && !isNaN(v) && +v >= 0 && +v <= 100;
+
+export default function Enquiry() {
+  const t = TRACKS[useParams().track] || TRACKS.neet;
+  const [f, setF] = useState({ name: '', cls: '', phone: '', tenth: '', twelfth: '', neet: '', website: '' });
+  const [errs, setErrs] = useState({});
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const [done, setDone] = useState(null);
+  const set = (e) => { setF({ ...f, [e.target.name]: e.target.value }); setErrs({ ...errs, [e.target.name]: '' }); };
+
+  async function submit(e) {
+    e.preventDefault();
+    setErr('');
+    const p = {};
+    if (!f.name.trim()) p.name = 'Enter the student name.';
+    if (!f.cls) p.cls = 'Choose one.';
+    if (f.phone.replace(/\D/g, '').slice(-10).length !== 10) p.phone = 'Enter a 10-digit mobile number.';
+    if (!pct(f.tenth)) p.tenth = 'Enter 10th % (0-100).';
+    if (f.twelfth !== '' && !pct(f.twelfth)) p.twelfth = 'Enter 0-100, or leave blank.';
+    if (f.neet !== '' && !(+f.neet >= 0 && +f.neet <= t.max)) p.neet = `Enter 0-${t.max}, or leave blank.`;
+    setErrs(p);
+    if (Object.keys(p).length) return;
+    if (!API_BASE) { setErr('Form is not available right now. Please call 0151-2240651.'); return; }
+
+    const note = [`10th: ${f.tenth}%`, f.twelfth !== '' && `12th: ${f.twelfth}%`, f.neet !== '' && `${t.tag}: ${f.neet}`]
+      .filter(Boolean).join(' | ');
+    setBusy(true);
+    try {
+      const r = await fetch(`${API_BASE}/v1/public/registrations`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify({
+          eventCode: t.code,
+          studentName: f.name.trim(),
+          schoolName: '-',
+          classLabel: f.cls,
+          contact: f.phone.replace(/\D/g, '').slice(-10),
+          note,
+          website: f.website || undefined,
+        }),
+      });
+      if (!r.ok) {
+        if (r.status === 429) setErr('Too many attempts. Wait a minute and try again.');
+        else if (r.status === 404) setErr('This form is closed. Please visit the front desk.');
+        else setErr('Something went wrong. Please try again.');
+        return;
+      }
+      setDone(await r.json());
+    } catch (_) {
+      setErr('Could not reach the server. Check your connection and try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const field = (name, label, props = {}) => (
+    <Row>
+      <label htmlFor={name}>{label}</label>
+      <input id={name} name={name} value={f[name]} onChange={set} {...props} />
+      {errs[name] && <Err>{errs[name]}</Err>}
+    </Row>
+  );
+
+  return (
+    <Layout>
+      <Navigation />
+      <Wrap>
+        <Card>
+          {done ? (
+            <>
+              <h2>Thank you, {done.studentName}</h2>
+              <p>Your details are with us. Our counsellor will call you soon.</p>
+            </>
+          ) : (
+            <form onSubmit={submit} noValidate>
+              <h2>{t.title}</h2>
+              {field('name', 'Student name', { autoComplete: 'name' })}
+              <Row>
+                <label htmlFor="cls">Class</label>
+                <select id="cls" name="cls" value={f.cls} onChange={set}>
+                  <option value="">Select</option>
+                  {CLASSES.map((c) => <option key={c}>{c}</option>)}
+                </select>
+                {errs.cls && <Err>{errs.cls}</Err>}
+              </Row>
+              {field('phone', 'Contact number', { type: 'tel', inputMode: 'numeric', autoComplete: 'tel', maxLength: 14 })}
+              {field('tenth', '10th %', { type: 'number', inputMode: 'decimal', step: 'any' })}
+              {field('twelfth', '12th % (optional)', { type: 'number', inputMode: 'decimal', step: 'any' })}
+              {field('neet', t.label, { type: 'number', inputMode: 'decimal', step: 'any' })}
+              <input name="website" value={f.website} onChange={set} tabIndex={-1} autoComplete="off"
+                aria-hidden="true" style={{ position: 'absolute', left: '-9999px' }} />
+              {err && <Err>{err}</Err>}
+              <Btn type="submit" disabled={busy}>{busy ? 'Submitting...' : 'Submit'}</Btn>
+            </form>
+          )}
+        </Card>
+      </Wrap>
+      <Footer />
+    </Layout>
+  );
+}
+
+const Wrap = styled.div`display:flex;justify-content:center;padding:110px 16px 48px;`;
+const Card = styled.div`width:100%;max-width:440px;background:#fff;border-radius:12px;padding:24px;box-shadow:0 2px 16px rgba(0,0,0,.1);`;
+const Row = styled.div`margin-bottom:14px;display:flex;flex-direction:column;gap:4px;
+  label{font-size:14px;font-weight:600;}
+  input,select{padding:12px;border:1px solid #ccc;border-radius:8px;font-size:16px;}`;
+const Err = styled.span`color:#c0392b;font-size:13px;`;
+const Btn = styled.button`width:100%;padding:14px;border:0;border-radius:8px;background:#1a56db;color:#fff;font-size:16px;font-weight:600;cursor:pointer;&:disabled{opacity:.6;}`;
