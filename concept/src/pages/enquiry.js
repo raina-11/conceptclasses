@@ -88,13 +88,16 @@ export default function Enquiry() {
     </Row>
   );
 
+  // Chips instead of <select>: the native popup looks different on every OS and cannot be styled.
   const pick = (name, label, opts) => (
     <Row>
-      <label htmlFor={name}>{label}<Star> *</Star></label>
-      <select id={name} name={name} value={f[name]} onChange={set}>
-        <option value="">Select</option>
-        {opts.map((c) => <option key={c}>{c}</option>)}
-      </select>
+      <span id={`${name}-l`} className="lbl">{label}<Star> *</Star></span>
+      <Chips role="radiogroup" aria-labelledby={`${name}-l`}>
+        {opts.map((c) => (
+          <Chip key={c} type="button" role="radio" aria-checked={f[name] === c} $on={f[name] === c}
+            onClick={() => { setF({ ...f, [name]: c }); setErrs({ ...errs, [name]: '' }); }}>{c}</Chip>
+        ))}
+      </Chips>
       {errs[name] && <Err>{errs[name]}</Err>}
     </Row>
   );
@@ -122,14 +125,7 @@ export default function Enquiry() {
                 </>
               ) : (
                 <>
-                <Row>
-                  <label htmlFor="cls">Class<Star> *</Star></label>
-                  <select id="cls" name="cls" value={f.cls} onChange={set}>
-                    <option value="">Select</option>
-                    {CLASSES.map((c) => <option key={c}>{c}</option>)}
-                  </select>
-                  {errs.cls && <Err>{errs.cls}</Err>}
-                </Row>
+                {pick('cls', 'Class', CLASSES)}
                 {field('phone', 'Contact number', { type: 'tel', inputMode: 'numeric', autoComplete: 'tel', maxLength: 14 }, true)}
                 {field('tenth', '10th %', { type: 'number', inputMode: 'decimal', step: 'any' }, true)}
                 {field('twelfth', '12th %', { type: 'number', inputMode: 'decimal', step: 'any' })}
@@ -155,8 +151,12 @@ const Card = styled.div`width:100%;max-width:480px;background:#fff;border-radius
   h2{text-align:center;font-size:24px;font-weight:700;color:#064e3b;margin:0 0 24px;line-height:1.25;}
   @media (max-width:480px){padding:24px 18px;h2{font-size:21px;}}`;
 const Row = styled.div`margin-bottom:16px;display:flex;flex-direction:column;gap:6px;
-  label{font-size:14px;font-weight:600;color:#374151;}
+  label,.lbl{font-size:14px;font-weight:600;color:#374151;}
   input,select{padding:12px;border:1px solid #d1d5db;border-radius:8px;font-size:16px;background:#fff;}
   input:focus,select:focus{outline:none;border-color:#15803d;box-shadow:0 0 0 3px rgba(21,128,61,.15);}`;
 const Err = styled.span`color:#dc2626;font-size:13px;`;
 const Btn = styled.button`width:100%;margin-top:8px;padding:14px;border:0;border-radius:10px;background:#15803d;color:#fff;font-size:16px;font-weight:600;cursor:pointer;&:hover{background:#166534;}&:disabled{opacity:.6;cursor:default;}`;
+const Chips = styled.div`display:flex;flex-wrap:wrap;gap:8px;`;
+const Chip = styled.button`flex:1 1 auto;min-width:80px;padding:12px 14px;border-radius:10px;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;
+  border:1px solid ${(p) => (p.$on ? '#15803d' : '#d1d5db')};background:${(p) => (p.$on ? '#15803d' : '#fff')};color:${(p) => (p.$on ? '#fff' : '#374151')};
+  &:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(21,128,61,.25);}`;
