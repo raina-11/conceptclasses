@@ -48,6 +48,7 @@ export default function App() {
       <Route path="science-champ-result-2027" element={<Result2027/>} />
       <Route path="register" element={<ScholarshipRegister />} />
       <Route path="enquiry/:track" element={<Enquiry />} />
+      <Route path="registration/:track" element={<Enquiry />} />
       <Route path="admin/*" element={<AdminApp />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
