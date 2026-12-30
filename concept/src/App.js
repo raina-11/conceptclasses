@@ -1,5 +1,5 @@
 import React, { lazy, Suspense } from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 // Eager-load the home page (most common entry point)
 import Home from "./pages";
@@ -47,6 +47,7 @@ export default function App() {
       <Route path="science-champ-answer-key-2027" element={<AnswerKey2027/>} />
       <Route path="science-champ-result-2027" element={<Result2027/>} />
       <Route path="register" element={<ScholarshipRegister />} />
+      <Route path="enquiry/marathon" element={<Navigate to="/registration/marathon" replace />} />
       <Route path="enquiry/:track" element={<Enquiry />} />
       <Route path="registration/:track" element={<Enquiry />} />
       <Route path="admin/*" element={<AdminApp />} />
