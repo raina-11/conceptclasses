@@ -14,12 +14,15 @@ const TRACKS = {
   neet: { code: 'qr-neet-form', title: 'NEET Enquiry Form', label: 'NEET 2026 score', tag: 'NEET 26', max: 720 },
   iit: { code: 'qr-iit-form', title: 'IIT-JEE Enquiry Form', label: 'JEE Main 2026 percentile', tag: 'JEE Main 26 %ile', max: 100 },
 };
+TRACKS.marathon = { code: 'marathon-10th-form', title: '10th Board Marathon Classes Registration', marathon: true };
+const BOARDS = ['RBSE', 'CBSE', 'Other'];
+const MEDIUMS = ['Hindi', 'English'];
 const CLASSES = ['12th appearing', '12th pass / Fresher', 'Dropper'];
 const pct = (v) => v !== '' && !isNaN(v) && +v >= 0 && +v <= 100;
 
 export default function Enquiry() {
   const t = TRACKS[useParams().track] || TRACKS.neet;
-  const [f, setF] = useState({ name: '', cls: '', phone: '', tenth: '', twelfth: '', neet: '', website: '' });
+  const [f, setF] = useState({ name: '', school: '', board: '', medium: '', cls: '', phone: '', tenth: '', twelfth: '', neet: '', website: '' });
   const [errs, setErrs] = useState({});
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -31,16 +34,22 @@ export default function Enquiry() {
     setErr('');
     const p = {};
     if (!f.name.trim()) p.name = 'Enter the student name.';
-    if (!f.cls) p.cls = 'Choose one.';
     if (f.phone.replace(/\D/g, '').slice(-10).length !== 10) p.phone = 'Enter a 10-digit mobile number.';
-    if (!pct(f.tenth)) p.tenth = 'Enter 10th % (0-100).';
-    if (f.twelfth !== '' && !pct(f.twelfth)) p.twelfth = 'Enter 0-100, or leave blank.';
-    if (f.neet !== '' && !(+f.neet >= 0 && +f.neet <= t.max)) p.neet = `Enter 0-${t.max}, or leave blank.`;
+    if (t.marathon) {
+      if (!f.school.trim()) p.school = 'Enter the school name.';
+      if (!f.board) p.board = 'Choose one.';
+      if (!f.medium) p.medium = 'Choose one.';
+    } else {
+      if (!f.cls) p.cls = 'Choose one.';
+      if (!pct(f.tenth)) p.tenth = 'Enter 10th % (0-100).';
+      if (f.twelfth !== '' && !pct(f.twelfth)) p.twelfth = 'Enter 0-100, or leave blank.';
+      if (f.neet !== '' && !(+f.neet >= 0 && +f.neet <= t.max)) p.neet = `Enter 0-${t.max}, or leave blank.`;
+    }
     setErrs(p);
     if (Object.keys(p).length) return;
     if (!API_BASE) { setErr('Form is not available right now. Please call 0151-2240651.'); return; }
 
-    const note = [`10th: ${f.tenth}%`, f.twelfth !== '' && `12th: ${f.twelfth}%`, f.neet !== '' && `${t.tag}: ${f.neet}`]
+    const note = t.marathon ? `Board: ${f.board} | Medium: ${f.medium}` : [`10th: ${f.tenth}%`, f.twelfth !== '' && `12th: ${f.twelfth}%`, f.neet !== '' && `${t.tag}: ${f.neet}`]
       .filter(Boolean).join(' | ');
     setBusy(true);
     try {
@@ -50,8 +59,8 @@ export default function Enquiry() {
         body: JSON.stringify({
           eventCode: t.code,
           studentName: f.name.trim(),
-          schoolName: '-',
-          classLabel: f.cls,
+          schoolName: t.marathon ? f.school.trim() : '-',
+          classLabel: t.marathon ? '10th' : f.cls,
           contact: f.phone.replace(/\D/g, '').slice(-10),
           note,
           website: f.website || undefined,
@@ -79,6 +88,17 @@ export default function Enquiry() {
     </Row>
   );
 
+  const pick = (name, label, opts) => (
+    <Row>
+      <label htmlFor={name}>{label}<Star> *</Star></label>
+      <select id={name} name={name} value={f[name]} onChange={set}>
+        <option value="">Select</option>
+        {opts.map((c) => <option key={c}>{c}</option>)}
+      </select>
+      {errs[name] && <Err>{errs[name]}</Err>}
+    </Row>
+  );
+
   return (
     <Layout>
       <Navigation />
@@ -93,18 +113,29 @@ export default function Enquiry() {
             <form onSubmit={submit} noValidate>
               <h2>{t.title}</h2>
               {field('name', 'Student name', { autoComplete: 'name' }, true)}
-              <Row>
-                <label htmlFor="cls">Class<Star> *</Star></label>
-                <select id="cls" name="cls" value={f.cls} onChange={set}>
-                  <option value="">Select</option>
-                  {CLASSES.map((c) => <option key={c}>{c}</option>)}
-                </select>
-                {errs.cls && <Err>{errs.cls}</Err>}
-              </Row>
-              {field('phone', 'Contact number', { type: 'tel', inputMode: 'numeric', autoComplete: 'tel', maxLength: 14 }, true)}
-              {field('tenth', '10th %', { type: 'number', inputMode: 'decimal', step: 'any' }, true)}
-              {field('twelfth', '12th %', { type: 'number', inputMode: 'decimal', step: 'any' })}
-              {field('neet', t.label, { type: 'number', inputMode: 'decimal', step: 'any' })}
+              {t.marathon ? (
+                <>
+                  {field('school', 'School name', { autoComplete: 'organization' }, true)}
+                  {pick('board', 'Board', BOARDS)}
+                  {pick('medium', 'Medium', MEDIUMS)}
+                  {field('phone', 'Contact number', { type: 'tel', inputMode: 'numeric', autoComplete: 'tel', maxLength: 14 }, true)}
+                </>
+              ) : (
+                <>
+                <Row>
+                  <label htmlFor="cls">Class<Star> *</Star></label>
+                  <select id="cls" name="cls" value={f.cls} onChange={set}>
+                    <option value="">Select</option>
+                    {CLASSES.map((c) => <option key={c}>{c}</option>)}
+                  </select>
+                  {errs.cls && <Err>{errs.cls}</Err>}
+                </Row>
+                {field('phone', 'Contact number', { type: 'tel', inputMode: 'numeric', autoComplete: 'tel', maxLength: 14 }, true)}
+                {field('tenth', '10th %', { type: 'number', inputMode: 'decimal', step: 'any' }, true)}
+                {field('twelfth', '12th %', { type: 'number', inputMode: 'decimal', step: 'any' })}
+                {field('neet', t.label, { type: 'number', inputMode: 'decimal', step: 'any' })}
+                </>
+              )}
               <input name="website" value={f.website} onChange={set} tabIndex={-1} autoComplete="off"
                 aria-hidden="true" style={{ position: 'absolute', left: '-9999px' }} />
               {err && <Err>{err}</Err>}
